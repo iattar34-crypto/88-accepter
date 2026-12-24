@@ -20,11 +20,13 @@ jobs:
       - name: Set up Android
         uses: android-actions/setup-android@v3
 
-      - name: Install Android SDK
-        run: |
-          sdkmanager --install "platform-tools"
-          sdkmanager --install "platforms;android-35"
-          sdkmanager --install "build-tools;35.0.0"
+      - name: Set up Android SDK
+  run: |
+    echo "ANDROID_HOME=$ANDROID_SDK_ROOT" >> $GITHUB_ENV
+    yes | sdkmanager --licenses
+    sdkmanager --install "platform-tools"
+    sdkmanager --install "platforms;android-35"
+    sdkmanager --install "build-tools;35.0.0"
           
 
 
