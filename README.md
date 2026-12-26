@@ -1,10 +1,10 @@
-# 88-accepter
-name: Build 88 Accepter APK
+name: Build 88 Accepter Admin APK
 
 on:
   workflow_dispatch:
   push:
-    branches: [ main ]
+    branches:
+      - main
 
 jobs:
   build:
@@ -14,31 +14,42 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up Java
-        uses: actions/setup-java@v4
+      - name: Setup Java
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Install Android SDK
+      - name: Find Android SDK
         run: |
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          ls -la "$ANDROID_HOME/cmdline-tools"
+          SDKMANAGER=$(find "$ANDROID_HOME" -type f -name sdkmanager | head -n 1)
+          if [ -z "$SDKMANAGER" ]; then
+            echo "sdkmanager not found"
+            exit 1
+          fi
+          echo "SDKMANAGER=$SDKMANAGER" >> $GITHUB_ENV
+          echo "$(dirname "$SDKMANAGER")" >> $GITHUB_PATH
 
-      - name: Set up Gradle
+      - name: Install Android packages
+        run: |
+          yes | "$SDKMANAGER" --licenses || true
+          "$SDKMANAGER" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
-      - name: Extract project ZIP
-        run: |
-          unzip -q 88_Accepter_Mobile_Build.zip -d extracted
+      - name: Extract ZIP
+        run: unzip 88_Accepter_Admin_Configured.zip -d extracted
 
       - name: Build APK
-        run: gradle -p extracted/88_accepter_project assembleDebug
+        run: gradle -p extracted/88_Accepter_Admin_Cloud_Project assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: 88-Accepter-APK
-          path: extracted/88_accepter_project/app/build/outputs/apk/debug/app-debug.apk
+          name: 88-Accepter-Admin-APK
+          path: extracted/88_Accepter_Admin_Cloud_Project/app/build/outputs/apk/debug/app-debug.apk
